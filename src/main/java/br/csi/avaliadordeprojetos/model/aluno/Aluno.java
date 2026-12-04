@@ -28,13 +28,13 @@ public class Aluno {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long id;
-    @NotBlank
 
     @Schema(description = "Identificador único do aluno")
     @UuidGenerator
     private UUID uuid;
 
     @Schema(description = "Nome completo do aluno", example = "João da Silva")
+    @NotBlank
     @NonNull
     private String nome;
 
@@ -55,14 +55,7 @@ public class Aluno {
     @JoinColumn(name = "idprojeto")
     private Projeto projeto;
 
-    public interface AlunoDTO
-    {
-        Long getId();
-        String getNome();
-        String getMatricula();
-        String getEmail();
 
-    }
 
 
 

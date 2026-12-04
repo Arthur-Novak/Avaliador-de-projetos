@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: avaliadordeprojetos2
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 1124
+    ports:
+      - "5432:5432"
+    volumes:
+      - dados-db:/var/lib/postgresql/data
+    healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U postgres -d avaliadordeprojetos2"]
+        interval: 5s
+        retries: 10
+
+  # ---------- API ----------
+  api:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/avaliadordeprojetos2
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: 1124
+    depends_on:
+       db:
+         condition: service_healthy
+    restart: on-failure
+
+volumes:
+  dados-db:

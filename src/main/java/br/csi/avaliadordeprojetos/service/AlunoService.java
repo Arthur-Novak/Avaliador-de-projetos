@@ -5,6 +5,7 @@ import br.csi.avaliadordeprojetos.model.aluno.AlunoRepository;
 import br.csi.avaliadordeprojetos.model.projeto.Projeto;
 import lombok.Getter;
 import org.springframework.stereotype.Service;
+import br.csi.avaliadordeprojetos.model.aluno.AlunoDTO;
 
 import java.util.List;
 import java.util.UUID;

@@ -1,4 +1,4 @@
-CREATE TABL projetos(
+CREATE TABLE projetos(
     id serial not null primary key,
     nome varchar(100) not null,
     descricao text not null,

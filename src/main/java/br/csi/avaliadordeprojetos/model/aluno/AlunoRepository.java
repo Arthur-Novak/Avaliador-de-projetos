@@ -12,6 +12,7 @@ public interface AlunoRepository extends JpaRepository<Aluno, Long>
     public Aluno findAlunoByUuid(UUID uuid);
     public void deleteAlunoByUuid(UUID uuid);
 
-    @Query(value = "SELECT a.id as id, a.nome as nome, a.matricula as matricula, a.email as email" + "FROM alunos a where a.idprojeto =:id", nativeQuery = true)
-    List<Aluno.AlunoDTO> findAlunosByProjeto(@Param("id")int id);
+    @Query(value = "SELECT a.id AS id, a.uuid AS uuid, a.nome AS nome, a.matricula AS matricula, a.email AS email " +
+            "FROM alunos a WHERE a.idprojeto = :id", nativeQuery = true)
+    List<AlunoDTO> findAlunosByProjeto(@Param("id") Long id);
 }

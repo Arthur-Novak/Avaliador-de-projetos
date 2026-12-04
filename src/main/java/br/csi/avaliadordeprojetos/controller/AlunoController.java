@@ -9,6 +9,7 @@ import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import br.csi.avaliadordeprojetos.model.aluno.AlunoDTO;
 
 
 import java.net.URI;
