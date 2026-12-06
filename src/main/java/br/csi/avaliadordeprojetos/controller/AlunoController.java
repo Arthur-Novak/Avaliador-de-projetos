@@ -133,4 +133,13 @@ public class AlunoController {
         return ResponseEntity.ok(this.alunoservice.atribuirProjeto(id, projeto));
     }
 
+    @Operation(
+            summary = "Listar alunos de um projeto",
+            description = "Lista os alunos vinculados a um projeto."
+    )
+    @GetMapping("/projeto/{id}")
+    public List<AlunoDTO> listarAlunosPorProjeto(@Parameter(description = "ID do projeto", example = "1") @PathVariable Long id)
+    {
+        return this.alunoservice.listarAlunosPorProjeto(id);
+    }
 }

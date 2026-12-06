@@ -74,6 +74,11 @@ public class AlunoService {
         aluno.setProjeto(projeto);
         return "Projeto atribuido com sucesso";
     }
+
+    public List<AlunoDTO> listarAlunosPorProjeto(Long idProjeto)
+    {
+        return this.repository.findAlunosByProjeto(idProjeto);
+    }
 }
 
 
