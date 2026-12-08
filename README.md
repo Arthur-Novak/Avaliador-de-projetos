@@ -138,46 +138,46 @@ Login
 POST /login
 
 {
-  "login": "admin@teste",
-  "senha": "123"
+"login": "admin@teste",
+"senha": "123"
 }
 Resposta 200 OK:
 
 {
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
 }
 Cadastrar usuário
 POST /usuario (com token)
 
 {
-  "login": "aluno@teste",
-  "senha": "123",
-  "permissao": "ROLE_ALUNO"
+"login": "aluno@teste",
+"senha": "123",
+"permissao": "ROLE_ALUNO"
 }
 Cadastrar projeto
 POST /projeto (com token)
 
 {
-  "nome": "Sistema de Avaliação",
-  "descricao": "Projeto da disciplina",
-  "ano": 2026,
-  "semestre": 2
+"nome": "Sistema de Avaliação",
+"descricao": "Projeto da disciplina",
+"ano": 2026,
+"semestre": 2
 }
 Cadastrar aluno
 POST /aluno (com token)
 
 {
-  "nome": "Ana Souza",
-  "matricula": "12345",
-  "email": "ana@email.com",
-  "endereco": {
-    "bairro": "Centro",
-    "cep": "97050000",
-    "numero": "100",
-    "complemento": "Apto 1",
-    "cidade": "Santa Maria",
-    "uf": "RS"
-  }
+"nome": "Ana Souza",
+"matricula": "12345",
+"email": "ana@email.com",
+"endereco": {
+"bairro": "Centro",
+"cep": "97050000",
+"numero": "100",
+"complemento": "Apto 1",
+"cidade": "Santa Maria",
+"uf": "RS"
+}
 }
 Validações: nome obrigatório, matricula com no máximo 8 caracteres, email em formato válido, cep com 8 ou 9 caracteres e uf com no máximo 2. Dados inválidos retornam 400 com a lista de campos com erro.
 
@@ -185,14 +185,14 @@ Vincular aluno a um projeto
 PUT /aluno/1/atribuir-projeto (com token)
 
 {
-  "id": 1
+"id": 1
 }
 Cadastrar avaliação
 POST /avaliacao (com token)
 
 {
-  "nota": 9.5,
-  "comentario": "Projeto muito bem desenvolvido."
+"nota": 9.5,
+"comentario": "Projeto muito bem desenvolvido."
 }
 Coleção do Postman
 A coleção com todos os endpoints está em postman/avaliador-de-projetos.postman_collection.json.
