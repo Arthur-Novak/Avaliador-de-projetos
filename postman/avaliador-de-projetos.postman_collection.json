@@ -1,0 +1,1541 @@
+{
+  "info": {
+    "name": "Avaliador de Projetos",
+    "description": "Coleção de testes da API Avaliador de Projetos.\n\nComo usar:\n1. Suba o banco e a API (veja o README).\n2. Garanta que existe o usuário admin@teste com senha 123 (seção Primeiro acesso do README).\n3. Rode a pasta 1 - Autenticação: o token do admin fica salvo e é usado nas outras requisições.\n4. Rode as pastas em ordem, ou a coleção inteira pelo Runner.\n\nA variável baseUrl aponta para http://localhost:8080.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "1 - Autenticação",
+      "item": [
+        {
+          "name": "Login admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Devolve um token\", function () {",
+                  "    pm.expect(json.token).to.be.a(\"string\");",
+                  "});",
+                  "pm.collectionVariables.set(\"token\", json.token);",
+                  "pm.collectionVariables.set(\"tokenAdmin\", json.token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"admin@teste\",\n  \"senha\": \"123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Faz login com o administrador e guarda o token nas variáveis `token` e `tokenAdmin`. As outras requisições usam esse token automaticamente."
+          }
+        },
+        {
+          "name": "Login com senha errada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"admin@teste\",\n  \"senha\": \"senha-errada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Senha errada: a API responde 400 com a mensagem `Bad credentials`."
+          }
+        }
+      ],
+      "description": "Rode primeiro. O login é a única rota liberada sem token."
+    },
+    {
+      "name": "2 - Usuários",
+      "item": [
+        {
+          "name": "Cadastrar usuário aluno",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"alunoLogin\", \"aluno\" + Date.now() + \"@teste\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test(\"Senha salva criptografada com BCrypt\", function () {",
+                  "    pm.expect(json.senha).to.match(/^\\$2a\\$/);",
+                  "});",
+                  "pm.collectionVariables.set(\"usuarioId\", json.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/usuario",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuario"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"{{alunoLogin}}\",\n  \"senha\": \"123\",\n  \"permissao\": \"ROLE_ALUNO\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Cadastra um usuário com perfil ROLE_ALUNO. O login é gerado na hora (aluno + data + @teste) para a coleção poder rodar várias vezes. A resposta mostra a senha já criptografada."
+          }
+        },
+        {
+          "name": "Login do aluno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.collectionVariables.set(\"tokenAluno\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"{{alunoLogin}}\",\n  \"senha\": \"123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Faz login com o usuário aluno recém-criado e guarda o token na variável `tokenAluno`, usada na pasta de segurança."
+          }
+        },
+        {
+          "name": "Listar usuários (admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Não devolve a senha\", function () {",
+                  "    pm.response.json().forEach(u => pm.expect(u).to.not.have.property(\"senha\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/usuario",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuario"
+              ]
+            },
+            "description": "Somente ROLE_ADMIN. A resposta usa o record DadosUsuario, sem a senha."
+          }
+        },
+        {
+          "name": "Buscar usuário por id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/usuario/{{usuarioId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuario",
+                "{{usuarioId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 - Projetos",
+      "item": [
+        {
+          "name": "Cadastrar projeto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/projeto",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projeto"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Sistema de Avaliação\",\n  \"descricao\": \"Projeto da disciplina\",\n  \"ano\": 2026,\n  \"semestre\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Listar projetos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const lista = pm.response.json();",
+                  "const ultimo = lista.reduce((a, b) => (b.id > a.id ? b : a));",
+                  "pm.collectionVariables.set(\"projetoId\", ultimo.id);",
+                  "pm.collectionVariables.set(\"projetoUuid\", ultimo.uuid);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/projeto/listar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projeto",
+                "listar"
+              ]
+            },
+            "description": "Guarda o id e o UUID do projeto mais recente nas variáveis `projetoId` e `projetoUuid`."
+          }
+        },
+        {
+          "name": "Buscar projeto por id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/projeto/{{projetoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projeto",
+                "{{projetoId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Buscar projeto por UUID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/projeto/uuid/{{projetoUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projeto",
+                "uuid",
+                "{{projetoUuid}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Atualizar projeto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/projeto",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projeto"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{projetoId}},\n  \"nome\": \"Sistema de Avaliação v2\",\n  \"descricao\": \"Descrição atualizada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Atualizar projeto por UUID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/projeto/uuid",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projeto",
+                "uuid"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uuid\": \"{{projetoUuid}}\",\n  \"nome\": \"Sistema de Avaliação v3\",\n  \"descricao\": \"Atualizado pelo UUID\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 - Alunos",
+      "item": [
+        {
+          "name": "Cadastrar aluno",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n = String(Date.now()).slice(-7);",
+                  "pm.collectionVariables.set(\"matricula\", n);",
+                  "pm.collectionVariables.set(\"alunoEmail\", \"ana\" + n + \"@email.com\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.collectionVariables.set(\"alunoId\", json.id);",
+                  "pm.collectionVariables.set(\"alunoUuid\", json.uuid);",
+                  "pm.test(\"Cabeçalho Location presente\", function () {",
+                  "    pm.response.to.have.header(\"Location\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/aluno",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "aluno"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Ana Souza\",\n  \"matricula\": \"{{matricula}}\",\n  \"email\": \"{{alunoEmail}}\",\n  \"endereco\": {\n    \"bairro\": \"Centro\",\n    \"cep\": \"97050000\",\n    \"numero\": \"100\",\n    \"complemento\": \"Apto 1\",\n    \"cidade\": \"Santa Maria\",\n    \"uf\": \"RS\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Matrícula e e-mail são gerados na hora, porque são únicos no banco. Guarda `alunoId` e `alunoUuid`."
+          }
+        },
+        {
+          "name": "Cadastrar aluno inválido (validação)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test(\"Lista os campos com erro\", function () {",
+                  "    const campos = pm.response.json().map(e => e.campo);",
+                  "    pm.expect(campos).to.include.members([\"nome\", \"matricula\", \"email\"]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/aluno",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "aluno"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"\",\n  \"matricula\": \"123456789\",\n  \"email\": \"emailerrado\",\n  \"endereco\": {\n    \"bairro\": \"Centro\",\n    \"cep\": \"97050000\",\n    \"numero\": \"100\",\n    \"complemento\": \"Apto 1\",\n    \"cidade\": \"Santa Maria\",\n    \"uf\": \"RS\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Nome vazio, matrícula com mais de 8 caracteres e e-mail inválido: a API responde 400 com a lista de erros."
+          }
+        },
+        {
+          "name": "Listar alunos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/aluno/listar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "aluno",
+                "listar"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Buscar aluno por id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/aluno/{{alunoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "aluno",
+                "{{alunoId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Buscar aluno por id inexistente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/aluno/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "aluno",
+                "999999"
+              ]
+            },
+            "description": "Tratado no TradorDeErros: NoSuchElementException vira 404."
+          }
+        },
+        {
+          "name": "Buscar aluno por UUID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/aluno/uuid/{{alunoUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "aluno",
+                "uuid",
+                "{{alunoUuid}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Atualizar aluno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/aluno",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "aluno"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{alunoId}},\n  \"nome\": \"Ana Souza Lima\",\n  \"matricula\": \"{{matricula}}\",\n  \"email\": \"{{alunoEmail}}\",\n  \"endereco\": {\n    \"bairro\": \"Centro\",\n    \"cep\": \"97050000\",\n    \"numero\": \"100\",\n    \"complemento\": \"Apto 1\",\n    \"cidade\": \"Santa Maria\",\n    \"uf\": \"RS\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Atualizar aluno por UUID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/aluno/uuid",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "aluno",
+                "uuid"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uuid\": \"{{alunoUuid}}\",\n  \"nome\": \"Ana Souza Lima\",\n  \"matricula\": \"{{matricula}}\",\n  \"email\": \"{{alunoEmail}}\",\n  \"endereco\": {\n    \"bairro\": \"Centro\",\n    \"cep\": \"97050000\",\n    \"numero\": \"100\",\n    \"complemento\": \"Apto 1\",\n    \"cidade\": \"Santa Maria\",\n    \"uf\": \"RS\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Atribuir projeto ao aluno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/aluno/{{alunoId}}/atribuir-projeto",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "aluno",
+                "{{alunoId}}",
+                "atribuir-projeto"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{projetoId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Listar alunos de um projeto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"O aluno aparece no projeto\", function () {",
+                  "    const ids = pm.response.json().map(a => a.id);",
+                  "    pm.expect(ids).to.include(Number(pm.collectionVariables.get(\"alunoId\")));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/aluno/projeto/{{projetoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "aluno",
+                "projeto",
+                "{{projetoId}}"
+              ]
+            },
+            "description": "Usa a query nativa com a projeção AlunoDTO."
+          }
+        },
+        {
+          "name": "Imprimir JSON (exemplo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/aluno/print-json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "aluno",
+                "print-json"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mensagem\": \"teste\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Exemplo didático: o JSON enviado aparece no console da API."
+          }
+        }
+      ]
+    },
+    {
+      "name": "5 - Avaliações",
+      "item": [
+        {
+          "name": "Cadastrar avaliação",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/avaliacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "avaliacao"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nota\": 9.5,\n  \"comentario\": \"Projeto muito bem desenvolvido.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Listar avaliações",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const lista = pm.response.json();",
+                  "const ultima = lista.reduce((a, b) => (b.id > a.id ? b : a));",
+                  "pm.collectionVariables.set(\"avaliacaoId\", ultima.id);",
+                  "pm.collectionVariables.set(\"avaliacaoUuid\", ultima.uuid);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/avaliacao/listar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "avaliacao",
+                "listar"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Buscar avaliação por id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/avaliacao/{{avaliacaoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "avaliacao",
+                "{{avaliacaoId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Buscar avaliação por UUID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/avaliacao/uuid/{{avaliacaoUuid}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "avaliacao",
+                "uuid",
+                "{{avaliacaoUuid}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Atualizar avaliação",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/avaliacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "avaliacao"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": {{avaliacaoId}},\n  \"nota\": 8.0,\n  \"comentario\": \"Nota revisada.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Atualizar avaliação por UUID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/avaliacao/uuid",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "avaliacao",
+                "uuid"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"uuid\": \"{{avaliacaoUuid}}\",\n  \"nota\": 9.0,\n  \"comentario\": \"Revisada pelo UUID.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6 - Segurança",
+      "item": [
+        {
+          "name": "Sem token: bloqueado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/aluno/listar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "aluno",
+                "listar"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "Sem o cabeçalho Authorization a API responde 403."
+          }
+        },
+        {
+          "name": "Token inválido: bloqueado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/aluno/listar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "aluno",
+                "listar"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "token-inventado",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "O TokenServiceJWT não reconhece a assinatura: 403."
+          }
+        },
+        {
+          "name": "Aluno lista alunos: permitido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/aluno/listar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "aluno",
+                "listar"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAluno}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "hasAnyAuthority(ROLE_ALUNO, ROLE_ADMIN)."
+          }
+        },
+        {
+          "name": "Aluno lista usuários: proibido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/usuario",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuario"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAluno}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Autenticado, mas sem ROLE_ADMIN: 403."
+          }
+        },
+        {
+          "name": "Admin lista usuários: permitido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/usuario",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuario"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "hasAuthority(ROLE_ADMIN)."
+          }
+        },
+        {
+          "name": "Aluno lista projetos: permitido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/projeto/listar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projeto",
+                "listar"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAluno}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Sem regra específica: basta estar autenticado."
+          }
+        }
+      ],
+      "description": "Mostra autenticação (com e sem token) e autorização por perfil (aluno x admin)."
+    },
+    {
+      "name": "7 - Exclusões",
+      "item": [
+        {
+          "name": "Excluir avaliação",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/avaliacao/{{avaliacaoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "avaliacao",
+                "{{avaliacaoId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Excluir aluno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/aluno/{{alunoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "aluno",
+                "{{alunoId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Excluir projeto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/projeto/{{projetoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "projeto",
+                "{{projetoId}}"
+              ]
+            },
+            "description": "Depois de excluir o aluno vinculado a ele."
+          }
+        }
+      ],
+      "description": "Apaga o que a coleção criou. Rode por último."
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenAdmin",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tokenAluno",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "alunoLogin",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "usuarioId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "projetoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "projetoUuid",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "matricula",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "alunoEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "alunoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "alunoUuid",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "avaliacaoId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "avaliacaoUuid",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
